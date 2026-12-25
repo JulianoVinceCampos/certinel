@@ -4,7 +4,9 @@ A CLI do Certinel lê certificados na sua máquina e compara a validade em UTC c
 
 Autor: **Juliano Vince de Campos**. O link **Sobre**, na entrada e no console, leva à apresentação do projeto.
 
-Destino de publicação no GitHub Pages: <https://julianovincecampos.github.io/certinel/>. A disponibilidade pública ainda não foi validada. Para experimentar a demonstração localmente, siga as instruções abaixo.
+**[Experimentar o Certinel no navegador](https://julianovincecampos.github.io/certinel/)** · [Baixar a CLI v0.1.0](https://github.com/JulianoVinceCampos/certinel/releases/tag/v0.1.0)
+
+A demonstração é pública e não pede cadastro nem upload. Para usar a ferramenta com um certificado seu, baixe a CLI e faça a verificação na sua máquina.
 
 ## Abrir a demonstração com Docker
 
