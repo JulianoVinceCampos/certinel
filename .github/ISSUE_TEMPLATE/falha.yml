@@ -1,0 +1,26 @@
+name: Relatar uma falha
+description: Mostre uma diferença reproduzível usando apenas material sintético.
+title: '[Falha] '
+body:
+  - type: markdown
+    attributes:
+      value: 'Não anexe certificados, senhas, domínios reais, contas, arquivos de configuração ou logs brutos. Para questões de segurança, consulte SECURITY.md.'
+  - type: input
+    id: versao
+    attributes:
+      label: Versão e plataforma
+      placeholder: 'Exemplo: 0.1.0, Python 3.12, Linux'
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir com dados fictícios?
+    validations:
+      required: true
+  - type: textarea
+    id: diferenca
+    attributes:
+      label: O que deveria acontecer e o que aconteceu?
+    validations:
+      required: true

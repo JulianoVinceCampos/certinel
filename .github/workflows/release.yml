@@ -1,0 +1,140 @@
+name: Publicar versão no GitHub Releases
+
+'on':
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  eligibility:
+    name: Conferir a tag e sua origem na main
+    if: github.repository == 'JulianoVinceCampos/certinel' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.resolve.outputs.result }}
+    steps:
+      - name: Resolver a tag recebida e verificar se a revisão pertence à main
+        id: resolve
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with: &conferir_referencia
+          result-encoding: string
+          script: |
+            const tag = process.env.GITHUB_REF_NAME;
+            if (!/^v(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}$/.test(tag) ||
+                context.ref !== `refs/tags/${tag}`) throw new Error('A tag deve seguir o formato vX.Y.Z');
+            const git = github.rest.git;
+            const {data: ref} = await git.getRef({...context.repo, ref: `tags/${tag}`});
+            let target = ref.object;
+            while (target.type === 'tag') {
+              const {data} = await git.getTag({...context.repo, tag_sha: target.sha});
+              target = data.object;
+            }
+            if (target.type !== 'commit' || ![ref.object.sha, target.sha].includes(context.sha) ||
+                (process.env.CHECKED_COMMIT && target.sha !== process.env.CHECKED_COMMIT)) {
+              throw new Error('A tag já não aponta para a revisão recebida');
+            }
+            const {data: main} = await git.getRef({...context.repo, ref: 'heads/main'});
+            const {data: diff} = await github.rest.repos.compareCommitsWithBasehead({
+              ...context.repo, basehead: `${target.sha}...${main.object.sha}`, per_page: 1
+            });
+            if (diff.merge_base_commit.sha !== target.sha) throw new Error('A revisão não pertence à main');
+            return target.sha;
+
+  verify:
+    name: Testar e empacotar a revisão da tag
+    needs: eligibility
+    uses: ./.github/workflows/ci.yml
+    with:
+      commit: ${{ needs.eligibility.outputs.commit }}
+
+  publish:
+    name: Publicar os arquivos verificados da versão
+    needs: [eligibility, verify]
+    if: github.repository == 'JulianoVinceCampos/certinel' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      CHECKED_COMMIT: ${{ needs.eligibility.outputs.commit }}
+      ARTIFACT_ID: ${{ needs.verify.outputs.artifact_id }}
+      MANIFEST_SHA256: ${{ needs.verify.outputs.manifest_sha256 }}
+    steps:
+      - name: Validar os identificadores da revisão, do artefato e do manifesto
+        shell: bash
+        run: |
+          [[ "$CHECKED_COMMIT" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$MANIFEST_SHA256" =~ ^[a-f0-9]{64}$ ]]
+      - name: Baixar o artefato pelo identificador verificado
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ env.ARTIFACT_ID }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/certinel-release
+          digest-mismatch: error
+      - name: Conferir novamente a tag e a main antes de criar o rascunho
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with: *conferir_referencia
+      - name: Conferir o manifesto e anexar os arquivos a um novo rascunho
+        id: stage
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          result-encoding: string
+          script: |
+            const fs = require('node:fs/promises');
+            const path = require('node:path');
+            const {createHash} = require('node:crypto');
+            const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+            const tag = process.env.GITHUB_REF_NAME;
+            const prefix = `certinel-${tag.slice(1)}`;
+            const dir = path.join(process.env.RUNNER_TEMP, 'certinel-release');
+            const entries = await fs.readdir(dir, {withFileTypes: true});
+            if (entries.length !== 3 || entries.some(e => !e.isFile())) throw new Error('Arquivos da versão inesperados');
+            const wheel = entries.map(e => e.name).find(n =>
+              n.startsWith(`${prefix}-`) && /^[A-Za-z0-9_.-]+\.whl$/.test(n));
+            if (!wheel) throw new Error('O wheel deve conter o nome e a versão do projeto');
+            const assets = new Map();
+            let sums = '';
+            for (const name of [wheel, `${prefix}.tar.gz`].sort()) {
+              const bytes = await fs.readFile(path.join(dir, name));
+              assets.set(name, bytes);
+              sums += `${sha256(bytes)}  ${name}\n`;
+            }
+            const manifest = await fs.readFile(path.join(dir, 'SHA256SUMS'));
+            if (sha256(manifest) !== process.env.MANIFEST_SHA256 || !manifest.equals(Buffer.from(sums))) {
+              throw new Error('Os arquivos não correspondem ao manifesto gerado na construção sem permissão de escrita');
+            }
+            assets.set('SHA256SUMS', manifest);
+            const {data: draft} = await github.rest.repos.createRelease({
+              ...context.repo, tag_name: tag, target_commitish: process.env.CHECKED_COMMIT, name: tag, draft: true
+            });
+            for (const [name, bytes] of assets) {
+              const {data: asset} = await github.rest.repos.uploadReleaseAsset({
+                ...context.repo, release_id: draft.id, name, data: bytes,
+                headers: {'content-type': 'application/octet-stream'}
+              });
+              if (asset.state !== 'uploaded' || asset.digest !== `sha256:${sha256(bytes)}`) {
+                throw new Error(`Falha ao verificar o anexo da versão: ${name}`);
+              }
+            }
+            return String(draft.id);
+      - name: Conferir novamente a tag e a main antes de publicar
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with: *conferir_referencia
+      - name: Publicar o rascunho verificado
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DRAFT_ID: ${{ steps.stage.outputs.result }}
+        with:
+          script: |
+            await github.rest.repos.updateRelease({
+              ...context.repo, release_id: Number(process.env.DRAFT_ID), draft: false
+            });

@@ -1,0 +1,22 @@
+name: Certinel
+description: Verifica a vigência de certificados locais dentro da cópia de trabalho.
+author: Juliano Vince de Campos
+inputs:
+  caminho:
+    description: Caminho relativo à raiz do repositório que chama a action.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Preparar o Python para a leitura local
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.13'
+    - name: Executar o gate em ambiente isolado
+      shell: bash
+      env:
+        CERTINEL_ENTRADA: ${{ inputs.caminho }}
+      run: python "$GITHUB_ACTION_PATH/tools/gate_action.py"
+branding:
+  icon: check-circle
+  color: green

@@ -1,0 +1,11 @@
+# Bloqueia todo o contexto. Libere apenas os insumos públicos de construção.
+**
+!pyproject.toml
+!README.md
+!LICENSE
+!src/certinel/*.py
+!tools/build_web.py
+!web/index.html
+!web/style.css
+!web/app.js
+!deploy/nginx.conf

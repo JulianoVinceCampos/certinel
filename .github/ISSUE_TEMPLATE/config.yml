@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Canal para questões de segurança
+    url: https://github.com/JulianoVinceCampos/certinel/security/policy
+    about: Consulte a política antes de enviar informações de segurança.

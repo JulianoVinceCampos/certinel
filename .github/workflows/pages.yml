@@ -1,0 +1,44 @@
+name: Publicar o site no GitHub Pages
+
+'on':
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Construir e testar a revisão da main
+    if: github.repository == 'JulianoVinceCampos/certinel' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      commit: ${{ github.sha }}
+      preparar_pages: true
+
+  deploy:
+    name: Publicar o artefato aprovado
+    needs: build
+    if: >-
+      github.repository == 'JulianoVinceCampos/certinel' && github.ref == 'refs/heads/main' &&
+      needs.build.outputs.artefato_pages != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Publicar o site no GitHub Pages
+        id: publicar
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artefato_pages }}

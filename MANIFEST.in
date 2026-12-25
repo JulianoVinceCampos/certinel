@@ -1,0 +1,12 @@
+include README.md LICENSE CHANGELOG.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md
+include Dockerfile compose.yaml action.yml pyproject.toml MANIFEST.in
+include .dockerignore .editorconfig .gitattributes .gitignore
+include .github/CODEOWNERS .github/PULL_REQUEST_TEMPLATE.md .github/dependabot.yml
+recursive-include .github/ISSUE_TEMPLATE *.yml
+recursive-include .github/workflows *.yml
+recursive-include docs *.md
+include deploy/nginx.conf web/index.html web/style.css web/app.js
+include tools/build_web.py tools/browser_smoke.py tools/public_surface.py tools/release_artifacts.py tools/gate_action.py
+recursive-include src/certinel *.py
+recursive-include tests test_*.py
+global-exclude *.log *.py[cod] *.pem *.key *.p12 *.pfx

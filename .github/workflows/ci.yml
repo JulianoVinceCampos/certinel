@@ -1,0 +1,192 @@
+name: Integração contínua
+
+'on':
+  pull_request:
+  workflow_call:
+    inputs:
+      commit:
+        description: Revisão exata que será testada
+        required: true
+        type: string
+      preparar_pages:
+        description: Guardar o site testado para o GitHub Pages
+        type: boolean
+        default: false
+    outputs:
+      artifact_id:
+        description: Identificador imutável do artefato da versão
+        value: ${{ jobs.package.outputs.artifact_id }}
+      manifest_sha256:
+        description: SHA-256 do manifesto SHA256SUMS verificado
+        value: ${{ jobs.package.outputs.manifest_sha256 }}
+      artefato_pages:
+        description: Nome do artefato do site aprovado nesta tentativa
+        value: ${{ jobs.site.outputs.artefato_pages }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Testar em ${{ matrix.os }} com Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: '3.11'}
+          - {os: ubuntu-latest, python: '3.13'}
+          - {os: windows-latest, python: '3.12'}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - &obter_revisao
+        name: Obter a revisão em teste
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          persist-credentials: false
+      - name: Preparar o Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Instalar as dependências de desenvolvimento
+        run: python -m pip install '.[dev]'
+      - name: Analisar o código com Ruff
+        run: ruff check .
+      - name: Executar os testes com pytest
+        run: python -m pytest
+      - name: Testar a interface de linha de comando fora do código-fonte
+        working-directory: ${{ runner.temp }}
+        run: |
+          certinel --version
+          certinel demo --format json | python -m json.tool > /dev/null
+
+  package:
+    name: Verificar os arquivos públicos e as distribuições Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      manifest_sha256: ${{ steps.inspect.outputs.manifest_sha256 }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - *obter_revisao
+      - &preparar_python
+        name: Preparar o Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Verificar os arquivos destinados à publicação
+        run: python tools/public_surface.py
+      - name: Instalar as ferramentas de empacotamento
+        run: python -m pip install '.[dev]'
+      - name: Gerar a distribuição fonte e construir o wheel a partir dela
+        run: python -m build --no-isolation --outdir "$RUNNER_TEMP/certinel-dist"
+      - name: Conferir os metadados e gerar o manifesto SHA256SUMS
+        id: inspect
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python tools/release_artifacts.py "$RUNNER_TEMP/certinel-dist" --tag "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+      - name: Instalar e testar o wheel verificado em ambiente limpo
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m venv wheel-env
+          wheel-env/bin/python -m pip install ./certinel-dist/*.whl
+          wheel-env/bin/certinel --version
+          wheel-env/bin/certinel demo --format json | wheel-env/bin/python -m json.tool > /dev/null
+      - name: Guardar somente os arquivos verificados da versão
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: certinel-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/certinel-dist/*.whl
+            ${{ runner.temp }}/certinel-dist/*.tar.gz
+            ${{ runner.temp }}/certinel-dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  site:
+    name: Verificar o site no contêiner e no Chromium
+    # Só monta o contexto Docker depois da verificação dos arquivos públicos.
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NOME_ARTEFATO: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+    outputs:
+      artefato_pages: ${{ steps.paginas.outputs.artifact_id && env.NOME_ARTEFATO }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - *obter_revisao
+      - *preparar_python
+      - name: Instalar as dependências do navegador
+        run: python -m pip install '.[browser]'
+      - name: Instalar o Chromium e as bibliotecas do sistema
+        run: python -m playwright install --with-deps chromium
+      - name: Construir a imagem e aguardar o Nginx ficar saudável
+        run: docker compose up --build --detach --wait --wait-timeout 90
+      - name: Verificar o usuário do Nginx, a raiz somente para leitura e a ausência de Python
+        run: |
+          id="$(docker compose ps -q site)"
+          test "$(docker inspect --format '{{.Config.User}}' "$id")" = 101:101
+          test "$(docker compose exec -T site awk '/^Uid:/ {print $3}' /proc/1/status)" = 101
+          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$id")" = true
+          docker compose exec -T site sh -c '! command -v python && ! command -v python3'
+      - name: Extrair o site servido pelo contêiner sem reconstruir os arquivos
+        run: |
+          mkdir _site
+          docker compose cp site:/usr/share/nginx/html/. _site/
+      - name: Testar a navegação em um subcaminho com o Chromium
+        run: python tools/browser_smoke.py _site
+      - name: Conferir os quatro arquivos públicos e as respostas HTTP
+        shell: python
+        run: |
+          from http.client import HTTPConnection
+          from pathlib import Path
+
+          pasta = Path('_site')
+          tipos = {
+              'index.html': {'text/html'}, 'style.css': {'text/css'},
+              'app.js': {'text/javascript', 'application/javascript'}, 'catalogo.json': {'application/json'},
+          }
+          arquivos = list(pasta.iterdir())
+          if (pasta.is_symlink() or {p.name for p in arquivos} != tipos.keys()
+                  or any(p.is_symlink() or not p.is_file() for p in arquivos)):
+              raise SystemExit('A pasta do site deve conter somente os quatro arquivos regulares previstos.')
+
+          http = HTTPConnection('127.0.0.1', 8080, timeout=5)
+          for rota in ('', *tipos):
+              nome = rota or 'index.html'
+              http.request('GET', '/' + rota)
+              with http.getresponse() as resposta:
+                  if resposta.status != 200 or resposta.headers.get_content_type() not in tipos[nome]:
+                      raise SystemExit(f'Status ou tipo de conteúdo inesperado para /{rota}.')
+                  if resposta.read() != (pasta / nome).read_bytes():
+                      raise SystemExit(f'O conteúdo servido em /{rota} difere do arquivo extraído.')
+          http.request('GET', '/inexistente')
+          with http.getresponse() as resposta:
+              if resposta.status != 404:
+                  raise SystemExit('Um caminho inexistente deve retornar HTTP 404.')
+          http.close()
+      - name: Guardar somente o site testado para o GitHub Pages
+        id: paginas
+        if: >-
+          inputs.preparar_pages && inputs.commit == github.sha &&
+          github.repository == 'JulianoVinceCampos/certinel' && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: ${{ env.NOME_ARTEFATO }}
+          path: _site
+      - name: Encerrar o contêiner de teste
+        if: always()
+        run: docker compose down

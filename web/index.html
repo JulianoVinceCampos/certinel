@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102426">
+  <meta name="author" content="Juliano Vince de Campos">
+  <meta name="description" content="Compare alertas de validade de certificados X.509 em cenários fictícios. A CLI do Certinel permite verificar seus próprios certificados localmente.">
+  <link rel="canonical" href="https://julianovincecampos.github.io/certinel/">
+  <title>Certinel | Entrada do laboratório</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body data-view="entrada">
+  <a class="skip-link" id="skip-link" href="#login-title">Pular para o conteúdo</a>
+
+  <main id="login-view" aria-labelledby="login-title">
+    <header class="entry-shell entry-mast">
+      <div class="entry-brand">
+        <svg width="35" height="39" viewBox="0 0 40 44" aria-hidden="true" focusable="false">
+          <path d="M4 13 22 3l14 8-7 4-7-4-11 6v11l11 6 7-4 7 4-14 8L4 32Z" fill="#bdf6d9"/>
+          <path d="m16 20 7-4 10 5-7 4Z" fill="#e0ad80"/>
+        </svg>
+        <span class="brand-credit">Certinel<small>Juliano Vince de Campos</small></span>
+      </div>
+      <div class="entry-links">
+        <span class="entry-edition">Demonstração</span>
+        <a class="about-link" href="#sobre">Sobre</a>
+      </div>
+    </header>
+
+    <div class="entry-shell entry-layout">
+      <section class="entry-exhibit" aria-labelledby="login-title">
+        <div class="entry-intro">
+          <p class="entry-kicker exhibit-index">Laboratório X.509</p>
+          <h1 id="login-title" tabindex="-1">Prazo de <em>validade.</em></h1>
+          <p class="entry-deck">Compare os alertas de vencimento em certificados fictícios.</p>
+        </div>
+
+        <figure class="specimen" aria-label="Modelo de credencial X.509">
+          <div id="badge-stage" data-face="frente" data-profile="padrao" aria-hidden="true">
+            <div class="badge-camera">
+              <div class="badge-object">
+                <div class="badge-core"></div>
+                <div class="badge-face badge-front">
+                  <svg class="badge-print" width="400" height="248" viewBox="0 0 400 248" aria-hidden="true" focusable="false">
+                    <defs>
+                      <pattern id="talho-onda" patternUnits="userSpaceOnUse" width="36" height="9" patternTransform="rotate(-19)">
+                        <path d="M-9 4.5Q0 -2 9 4.5T27 4.5T45 4.5M-9 4.5Q0 11 9 4.5T27 4.5T45 4.5" stroke="#29594f" stroke-width=".7" fill="none"/>
+                      </pattern>
+                      <linearGradient id="metal-selo" x1="7%" y1="2%" x2="86%" y2="98%">
+                        <stop stop-color="#fae7bd"/><stop offset=".25" stop-color="#d9a174"/><stop offset=".46" stop-color="#986443"/><stop offset=".59" stop-color="#f4d7a5"/><stop offset=".85" stop-color="#bd8b63"/><stop offset="1" stop-color="#775340"/>
+                      </linearGradient>
+                    </defs>
+                    <path class="plate-frame" d="m13 25 12-12h350l12 12v198l-12 12H25l-12-12Zm5 2 9-9h346l9 9v194l-9 9H27l-9-9Z"/>
+                    <path d="M181 166c56-23 46-76 88-111h105v111Z" fill="url(#talho-onda)" opacity=".73"/>
+                    <path d="M188 166c54-26 46-72 88-111m-77 111c52-30 47-72 89-111m-79 111c53-33 49-73 92-111" fill="none" stroke="#577969" stroke-width=".8"/>
+                    <path class="plate-rule" d="M31 53h338M31 171h338m-169 10v37"/>
+                    <text class="plate-docket" x="32" y="43">CERTINEL</text>
+                    <text class="plate-small" x="368" y="43" text-anchor="end">01 / FRENTE</text>
+                    <text class="plate-series" x="28" y="125">X.509</text>
+                    <text class="plate-small" x="33" y="148">AMOSTRA DE CERTIFICADO</text>
+                    <g transform="translate(304 111)">
+                      <circle cy="3" r="51" fill="#17372e" opacity=".64"/>
+                      <circle r="51" fill="url(#metal-selo)" stroke="#556a52"/>
+                      <circle r="46.5" fill="#22483e" stroke="#f2d8a8"/>
+                      <g fill="none" stroke="#d7e4be" stroke-width=".85">
+                        <ellipse rx="43" ry="19"/><ellipse rx="43" ry="19" transform="rotate(22.5)"/>
+                        <ellipse rx="43" ry="19" transform="rotate(45)"/><ellipse rx="43" ry="19" transform="rotate(67.5)"/>
+                        <ellipse rx="43" ry="19" transform="rotate(90)"/><ellipse rx="43" ry="19" transform="rotate(112.5)"/>
+                        <ellipse rx="43" ry="19" transform="rotate(135)"/><ellipse rx="43" ry="19" transform="rotate(157.5)"/>
+                      </g>
+                      <circle r="25" fill="url(#metal-selo)" stroke="#142f29"/>
+                      <circle r="21.5" fill="#183c34" stroke="#f0d7a7"/>
+                      <g transform="translate(-16 -18) scale(.81)">
+                        <path d="M4 13 22 3l14 8-7 4-7-4-11 6v11l11 6 7-4 7 4-14 8L4 32Z" fill="url(#metal-selo)"/>
+                        <path d="m16 20 7-4 10 5-7 4Z" fill="#d5eac9"/>
+                      </g>
+                    </g>
+                    <text class="plate-small" x="33" y="190">PERFIL INICIAL</text>
+                    <text class="plate-small" x="216" y="190">AVISO / CRÍTICO</text>
+                    <text class="plate-value" id="badge-name" x="32" y="216">Operação</text>
+                    <text class="plate-digits" id="badge-window" x="215" y="216">30 / 07 dias</text>
+                  </svg>
+                </div>
+                <div class="badge-face badge-back">
+                  <svg class="badge-print" width="400" height="248" viewBox="0 0 400 248" aria-hidden="true" focusable="false">
+                    <defs>
+                      <pattern id="talho-verso" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
+                        <path d="M2 0v12m3-12v12" fill="none" stroke="#a7cdb5" stroke-width=".9"/>
+                      </pattern>
+                    </defs>
+                    <path class="plate-frame" d="m13 25 12-12h350l12 12v198l-12 12H25l-12-12Zm5 2 9-9h346l9 9v194l-9 9H27l-9-9Z"/>
+                    <path d="M259 98c30-5 48-30 67-43h44v43Z" fill="url(#talho-verso)" opacity=".8"/>
+                    <path class="plate-rule" d="M31 53h338M31 132h338m-338 42h338m-338 40h338"/>
+                    <text class="plate-docket" x="32" y="43">CERTINEL</text>
+                    <text class="plate-small" x="368" y="43" text-anchor="end">02 / VERSO</text>
+                    <text class="plate-back-title" x="31" y="94">Janelas de alerta</text>
+                    <g class="plate-small">
+                      <text x="42" y="124">PERFIL</text><text x="265" y="124" text-anchor="end">AVISO</text><text x="366" y="124" text-anchor="end">CRÍTICO</text>
+                    </g>
+                    <g class="plate-row row-padrao">
+                      <path class="row-engraving" d="M32 143v20"/>
+                      <text x="42" y="160">Operação</text><text x="265" y="160" text-anchor="end">30 dias</text><text x="366" y="160" text-anchor="end">7 dias</text>
+                    </g>
+                    <g class="plate-row row-antecipada">
+                      <path class="row-engraving" d="M32 184v20"/>
+                      <text x="42" y="201">Planejamento</text><text x="265" y="201" text-anchor="end">60 dias</text><text x="366" y="201" text-anchor="end">14 dias</text>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption class="specimen-caption">
+            <span class="specimen-key"><span>Fig. 01</span> Credencial X.509</span>
+            <button id="flip-badge" class="flip-control" type="button" aria-controls="badge-stage" aria-pressed="false" disabled>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 7 6-2v12l-6 2Zm-3 3c-2 1-3 2-3 3 0 2 2 3 5 3m9-7c3 0 4 1 4 3s-2 3-4 4m2-4-2 4 4 1"/></svg>
+              Virar credencial
+            </button>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="entry-panel" aria-labelledby="entry-panel-title">
+        <header class="entry-panel-head">
+          <p class="entry-kicker panel-index">Console de validade</p>
+          <h2 id="entry-panel-title">Entrar no laboratório</h2>
+          <p id="profile-help">Escolha a política inicial de alertas. Não é preciso criar conta.</p>
+        </header>
+        <form id="login-form" autocomplete="off">
+          <fieldset class="profile-list" aria-describedby="profile-help">
+            <legend><span class="profile-key"><span>Perfil inicial</span> <span>Aviso / crítico</span></span></legend>
+            <label class="profile-option">
+              <input type="radio" name="perfil-demo" value="padrao" checked>
+              <span class="profile-name">Operação</span>
+              <span class="profile-window">30 / 7 dias</span>
+            </label>
+            <label class="profile-option">
+              <input type="radio" name="perfil-demo" value="antecipada">
+              <span class="profile-name">Planejamento</span>
+              <span class="profile-window">60 / 14 dias</span>
+            </label>
+          </fieldset>
+          <label class="remember-option"><input id="lembrar-aba" type="checkbox">Lembrar ao recarregar esta aba</label>
+          <button id="login-submit" type="submit" disabled>
+            Entrar no console
+            <svg width="22" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10h17m-7-7 7 7-7 7"/></svg>
+          </button>
+          <p id="login-feedback" class="entry-message" role="alert" hidden>Não foi possível abrir o console. Tente novamente.</p>
+          <noscript><p class="entry-message">Ative o JavaScript para abrir o console e virar a credencial.</p></noscript>
+        </form>
+        <details class="entry-help">
+          <summary>Acesso sem conta</summary>
+          <p>O botão abre uma simulação com dados fictícios. Não há cadastro nem autenticação.</p>
+        </details>
+      </section>
+    </div>
+    <footer class="entry-shell entry-footer"><span>Catálogo simulado</span><span>Datas de validade em UTC</span></footer>
+  </main>
+
+  <div id="console-view" hidden>
+    <header class="masthead">
+      <div class="shell masthead-inner">
+        <div class="brand">
+          <svg class="brand-mark" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+            <rect width="36" height="36" rx="10" fill="#163e41"/>
+            <path d="M8 10h20v10l-10 8-10-8z" fill="none" stroke="#b7f3cd" stroke-width="2"/>
+            <path d="m13 17 4 4 7-8" fill="none" stroke="#b7f3cd" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
+          </svg>
+          <span class="brand-credit">Certinel<small>Juliano Vince de Campos</small></span>
+        </div>
+        <div class="console-session">
+          <span class="lab-tag">Ambiente simulado</span>
+          <span id="active-demo-label">Operação</span>
+          <a class="about-link" href="#sobre">Sobre</a>
+          <button type="button" class="action-button" id="exit-demo">Sair da demonstração</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="principal" class="shell" tabindex="-1">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-intro">
+          <p class="overline">Laboratório de certificados</p>
+          <h1 id="page-title" tabindex="-1">Console de validade</h1>
+          <p class="lede">Compare a validade de certificados fictícios e veja a ação indicada para cada cenário.</p>
+        </div>
+        <div class="clock" id="clock" hidden>
+          <span class="clock-caption">Relógio da simulação</span>
+          <time id="clock-date"></time>
+          <span class="clock-meta" id="clock-meta"></span>
+        </div>
+      </section>
+
+      <p id="entry-note" class="notice" role="status" hidden>O armazenamento desta aba não está disponível. A entrada não será lembrada ao recarregar.</p>
+      <noscript><p class="notice">Ative o JavaScript para consultar as amostras do catálogo.</p></noscript>
+      <p id="loading" class="notice" hidden>Carregando o catálogo de cenários…</p>
+      <section id="catalog-error" class="notice error-notice" aria-labelledby="error-title" hidden>
+        <h2 id="error-title">Catálogo indisponível</h2>
+        <p id="error-detail"></p>
+        <button id="retry" type="button" class="action-button">Tentar novamente</button>
+      </section>
+      <p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+
+      <div id="dashboard" hidden>
+        <section class="controls surface" aria-labelledby="controls-heading">
+          <div class="controls-heading">
+            <p class="overline">Simulação</p>
+            <h2 id="controls-heading">Parâmetros</h2>
+          </div>
+          <div class="policy-control">
+            <label for="policy">Política de avaliação</label>
+            <select id="policy" aria-describedby="policy-note"></select>
+            <p id="policy-note" class="hint"></p>
+          </div>
+          <fieldset class="offset-control" aria-describedby="base-note">
+            <legend>Data da leitura</legend>
+            <div id="offsets" class="offsets"></div>
+            <p id="base-note" class="hint"></p>
+          </fieldset>
+        </section>
+
+        <section class="summary" aria-labelledby="summary-heading">
+          <div class="section-head"><h2 id="summary-heading">Filtrar por estado</h2></div>
+          <div id="filters" class="filters" role="group" aria-labelledby="summary-heading"></div>
+        </section>
+
+        <div class="workbench">
+          <section class="surface list-panel" aria-labelledby="list-heading">
+            <div class="panel-head"><h2 id="list-heading">Cenários</h2><span id="match-count" class="count-tag"></span></div>
+            <ul id="scenario-list" class="scenario-list" aria-label="Selecionar cenário"></ul>
+            <div id="empty" class="empty" hidden>
+              <p>Nenhum cenário com este estado na leitura atual.</p>
+              <button id="clear-filter" class="action-button" type="button">Mostrar todos</button>
+            </div>
+            <a id="detail-link" class="detail-link" href="#detail-heading">Ir para o diagnóstico <span aria-hidden="true">↓</span></a>
+          </section>
+
+          <section id="detail-panel" class="surface detail-panel" aria-labelledby="detail-heading">
+            <div class="panel-head"><h2 id="detail-heading" tabindex="-1">Diagnóstico</h2><span id="detail-status" class="badge"></span></div>
+            <p id="no-selection" class="empty" hidden>O diagnóstico aparece quando há um cenário selecionado.</p>
+            <div id="detail-body" class="detail-body">
+              <span id="detail-format" class="format-tag"></span>
+              <h3 id="detail-title"></h3>
+              <p id="detail-description" class="description"></p>
+              <dl class="readings">
+                <div><dt>Motivo</dt><dd id="detail-reason"></dd></div>
+                <div><dt>Tempo restante</dt><dd id="detail-remaining"></dd></div>
+                <div><dt>Início da validade (UTC)</dt><dd id="detail-start"></dd></div>
+                <div><dt>Fim da validade (UTC)</dt><dd id="detail-end"></dd></div>
+              </dl>
+              <div class="action-box">
+                <h4>Ação indicada</h4>
+                <p id="detail-action"></p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="shell footer"><span>Certinel</span><span>Dados fictícios · Horários em UTC</span></footer>
+  </div>
+
+  <section id="sobre" tabindex="-1" class="shell surface about" aria-labelledby="sobre-titulo">
+    <h2 id="sobre-titulo">Sobre o Certinel</h2>
+    <p>Um certificado vencido pode interromper um serviço. Se o arquivo não abre, a data de vencimento continua desconhecida. O Certinel distingue esses casos para que você saiba quando planejar a renovação e quando investigar a leitura.</p>
+    <p>Na demonstração, você muda a data e a política de alerta para comparar resultados de certificados fictícios. Para conferir certificados seus, use a CLI do Certinel na sua máquina. Ela lê os arquivos localmente e compara as datas em UTC, sem passar pelo site.</p>
+    <p>Autor: <strong>Juliano Vince de Campos</strong>.</p>
+    <nav class="about-projects" aria-label="Outros projetos do autor">
+      <span>Outros projetos:</span>
+      <a href="https://github.com/JulianoVinceCampos/shomer-gate">Shomer Gate</a>
+      <a href="https://postmortem-miner.onrender.com/">Postmortem Miner</a>
+    </nav>
+  </section>
+</body>
+</html>
